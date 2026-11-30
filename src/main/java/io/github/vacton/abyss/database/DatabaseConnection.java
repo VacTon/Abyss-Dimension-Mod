@@ -1,4 +1,4 @@
-package database;
+package io.github.vacton.abyss.database;
 
 import java.io.IOException;
 import java.nio.file.Files;

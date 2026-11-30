@@ -1,6 +1,7 @@
 package io.github.vacton.abyss.registry;
 
 import io.github.vacton.abyss.Abyss;
+import io.github.vacton.abyss.item.OpusTenebrarum;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -25,6 +26,9 @@ public class ModItems {
 
     public static final Item SCHISTOSTEGA_LENS = register("schistostega_lens",
             key -> new Item(new Item.Properties().setId(key)));
+
+    public static final Item OPUS_TENEBRARUM = register("opus_tenebrarum",
+            key -> new OpusTenebrarum(new Item.Properties().setId(key).stacksTo(1)));
 
     private static Item register(String name,
                                  java.util.function.Function<ResourceKey<Item>, Item> factory) {

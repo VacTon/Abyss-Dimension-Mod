@@ -1,4 +1,4 @@
-package model;
+package io.github.vacton.abyss.model;
 
 public record PowerRecord(int powerId, String powerName, int cost, double cooldown) {
     public static final String TABLE_NAME = "power";
