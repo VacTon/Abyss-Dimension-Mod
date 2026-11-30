@@ -23,6 +23,11 @@ import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import io.github.vacton.abyss.command.AbyssCommands;
+import io.github.vacton.abyss.controller.EssenceService;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 
 public class Abyss implements ModInitializer {
 
@@ -51,9 +56,6 @@ public class Abyss implements ModInitializer {
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.BUILDING_BLOCKS)
                 .register(entries -> entries.accept(ModBlocks.ABYSS_BLOCK));
 
-        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-                .register(entries -> entries.accept(ModItems.ABYSS_LIQUID_BUCKET));
-
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS)
                 .register(entries -> entries.accept(ModBlocks.SCHISTOSTEGA));
 
@@ -72,5 +74,21 @@ public class Abyss implements ModInitializer {
                                 .apply(SetItemCountFunction.setCount(UniformGenerator.between(0.0f, 1.0f)))));
             }
         });
+
+        // Database: open when the world starts, close when it stops.
+        ServerLifecycleEvents.SERVER_STARTED.register(EssenceService::start);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> EssenceService.stop());
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            EssenceService service = EssenceService.get();
+            if (service != null) service.onPlayerJoin(handler.getPlayer());
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            EssenceService service = EssenceService.get();
+            if (service != null) service.onPlayerLeave(handler.getPlayer());
+        });
+
+    // Test-only commands, delete with AbyssCommands later.
+        CommandRegistrationCallback.EVENT.register(AbyssCommands::register);
     }
 }

@@ -20,5 +20,7 @@
   "screen.abyss.book.deposit.placeholder": "Deposit is not connected yet",
 
   "death.attack.abyss_liquid": "%1$s was swallowed by the Abyss",
-  "death.attack.abyss_liquid.player": "%1$s was swallowed by the Abyss while fighting %2$s"
+  "death.attack.abyss_liquid.player": "%1$s was swallowed by the Abyss while fighting %2$s",
+
+  "message.abyss.book.database_error": "The book stays shut. Something is wrong with the database."
 }
