@@ -1,4 +1,4 @@
-package database;
+package io.github.vacton.abyss.database;
 
 import org.slf4j.Logger;
 

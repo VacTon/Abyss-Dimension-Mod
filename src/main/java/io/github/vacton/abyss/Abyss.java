@@ -1,7 +1,7 @@
 package io.github.vacton.abyss;
 
 import io.github.vacton.abyss.entity.AbyssZombie;
-import database.SQLiteTest;
+import io.github.vacton.abyss.network.ModNetworking;
 import io.github.vacton.abyss.registry.ModBlocks;
 import io.github.vacton.abyss.registry.ModEntities;
 import io.github.vacton.abyss.registry.ModFluids;
@@ -21,12 +21,8 @@ import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
-import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.nio.file.Path;
-import java.sql.SQLException;
 
 public class Abyss implements ModInitializer {
 
@@ -37,7 +33,15 @@ public class Abyss implements ModInitializer {
     public void onInitialize() {
         ModFluids.initialize();
         ModBlocks.initialize();
+
         ModItems.initialize();
+        ModNetworking.initialize();
+        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
+                .register(entries -> {
+                    entries.accept(ModItems.ABYSS_LIQUID_BUCKET);
+                    entries.accept(ModItems.OPUS_TENEBRARUM);
+                });
+
         ModEntities.initialize();
         FabricDefaultAttributeRegistry.register(ModEntities.ABYSS_ZOMBIE, AbyssZombie.createAbyssAttributes());
         SpawnPlacements.register(ModEntities.ABYSS_ZOMBIE, SpawnPlacementTypes.ON_GROUND,

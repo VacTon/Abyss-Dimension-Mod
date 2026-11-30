@@ -1,4 +1,4 @@
-package database;
+package io.github.vacton.abyss.database;
 
 public class DatabaseException extends RuntimeException {
     public DatabaseException(String message, Throwable cause) {

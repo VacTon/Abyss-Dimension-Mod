@@ -1,5 +1,6 @@
 package io.github.vacton.abyss.client.view;
 
+import io.github.vacton.abyss.network.BookState;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -22,9 +23,11 @@ public class AbyssBookScreen extends Screen {
     private BookPage selectedPage = BookPage.STATS;
     private Button depositButton;
     private Component statusMessage;
+    private final BookState state;
 
-    public AbyssBookScreen() {
+    public AbyssBookScreen(BookState state) {
         super(Component.translatable("screen.abyss.book.title"));
+        this.state = state;
     }
 
     // Overrides Screen.init to create this screen's tabs and placeholder button.
@@ -97,17 +100,22 @@ public class AbyssBookScreen extends Screen {
     }
 
     private void renderStats(GuiGraphics guiGraphics) {
-        drawPlaceholderLine(guiGraphics, "screen.abyss.book.stats.essence",
-                getPageGroupTop() + CONTENT_TOP_OFFSET);
+        guiGraphics.drawCenteredString(this.font,
+                Component.translatable("screen.abyss.book.stats.essence", state.essence()),
+                this.width / 2, getPageGroupTop() + CONTENT_TOP_OFFSET, PLACEHOLDER_COLOR);
         guiGraphics.drawCenteredString(this.font, Component.translatable("screen.abyss.book.deposit.description"),
                 this.width / 2, getPageGroupTop() + CONTENT_TOP_OFFSET + 44, HELPER_TEXT_COLOR);
     }
 
     private void renderPowers(GuiGraphics guiGraphics) {
-        int contentTop = getPageGroupTop() + CONTENT_TOP_OFFSET;
-        drawPlaceholderLine(guiGraphics, "screen.abyss.book.powers.summon", contentTop);
-        drawPlaceholderLine(guiGraphics, "screen.abyss.book.powers.explosion", contentTop + 16);
-        drawPlaceholderLine(guiGraphics, "screen.abyss.book.powers.haste", contentTop + 32);
+        int y = getPageGroupTop() + CONTENT_TOP_OFFSET;
+        for (BookState.PowerEntry power : state.powers()) {
+            guiGraphics.drawCenteredString(this.font,
+                    Component.translatable("screen.abyss.book.powers.entry",
+                            power.name(), power.cost(), power.cooldownSeconds()),
+                    this.width / 2, y, PLACEHOLDER_COLOR);
+            y += 16;
+        }
     }
 
     private void drawPlaceholderLine(GuiGraphics guiGraphics, String translationKey, int y) {

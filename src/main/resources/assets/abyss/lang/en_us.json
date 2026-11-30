@@ -5,6 +5,7 @@
   "item.abyss.abyss_liquid_bucket": "Abyss Bucket",
   "item.abyss.darkness_essence": "Darkness Essence",
   "item.abyss.schistostega_lens": "Schistostega Lens",
+  "item.abyss.opus_tenebrarum": "Opus Tenebrarum",
 
   "entity.abyss.abyss_zombie": "Abyss Zombie",
 
@@ -12,10 +13,8 @@
   "screen.abyss.book.tab_stats": "Stats",
   "screen.abyss.book.tab_powers": "Powers",
   "screen.abyss.book.status.preview": "Preview only - not connected to the server",
-  "screen.abyss.book.stats.essence": "Essence: --",
-  "screen.abyss.book.powers.summon": "Summon: Cost -- | Cooldown --",
-  "screen.abyss.book.powers.explosion": "Explosion: Cost -- | Cooldown --",
-  "screen.abyss.book.powers.haste": "Haste: Cost -- | Cooldown --",
+  "screen.abyss.book.stats.essence": "Essence: %s",
+  "screen.abyss.book.powers.entry": "%1$s: Cost %2$d | Cooldown %3$d s",
   "screen.abyss.book.deposit.description": "Deposit all carried essence",
   "screen.abyss.book.deposit.button": "Deposit all essence",
   "screen.abyss.book.deposit.placeholder": "Deposit is not connected yet",
