@@ -6,8 +6,25 @@
   "item.abyss.darkness_essence": "Darkness Essence",
   "item.abyss.schistostega_lens": "Schistostega Lens",
   "item.abyss.schistostega_goggles": "Schistostega Goggles",
+  "item.abyss.opus_tenebrarum": "Opus Tenebrarum",
+
   "entity.abyss.abyss_zombie": "Abyss Zombie",
 
+  "screen.abyss.book.title": "Opus Tenebrarum",
+  "screen.abyss.book.tab_stats": "Stats",
+  "screen.abyss.book.tab_powers": "Powers",
+  "screen.abyss.book.status.preview": "Preview only - not connected to the server",
+  "screen.abyss.book.stats.essence": "Essence: %s",
+  "screen.abyss.book.powers.entry": "%1$s: Cost %2$d | Cooldown %3$d s",
+  "screen.abyss.book.deposit.description": "Deposit all carried essence",
+  "screen.abyss.book.deposit.button": "Deposit all essence",
+  "screen.abyss.book.deposit.placeholder": "Deposit is not connected yet",
+
   "death.attack.abyss_liquid": "%1$s was swallowed by the Abyss",
-  "death.attack.abyss_liquid.player": "%1$s was swallowed by the Abyss while fighting %2$s"
+  "death.attack.abyss_liquid.player": "%1$s was swallowed by the Abyss while fighting %2$s",
+
+  "message.abyss.book.database_error": "The book stays shut. Something is wrong with the database.",
+  "message.abyss.book.overworld": "The book does not open",
+  "message.abyss.book.portal": "The book is wiggling",
+  "message.abyss.book.nether": "The book is shaking violently"
 }

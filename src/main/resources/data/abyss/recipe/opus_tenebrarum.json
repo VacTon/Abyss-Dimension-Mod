@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": { "E": "abyss:darkness_essence", "B": "minecraft:writable_book" },
+  "pattern": ["EEE", "EBE", "EEE"],
+  "result": { "id": "abyss:opus_tenebrarum", "count": 1 }
+}

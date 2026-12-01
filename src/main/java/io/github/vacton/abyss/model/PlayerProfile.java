@@ -1,4 +1,4 @@
-package model;
+package io.github.vacton.abyss.model;
 
 import java.util.Objects;
 import java.util.UUID;

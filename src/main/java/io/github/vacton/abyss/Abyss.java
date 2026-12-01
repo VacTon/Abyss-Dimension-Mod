@@ -1,7 +1,7 @@
 package io.github.vacton.abyss;
 
 import io.github.vacton.abyss.entity.AbyssZombie;
-import database.SQLiteTest;
+import io.github.vacton.abyss.network.ModNetworking;
 import io.github.vacton.abyss.registry.ModBlocks;
 import io.github.vacton.abyss.registry.ModEntities;
 import io.github.vacton.abyss.registry.ModFluids;
@@ -24,12 +24,14 @@ import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
-import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.nio.file.Path;
-import java.sql.SQLException;
+import io.github.vacton.abyss.command.AbyssCommands;
+import io.github.vacton.abyss.controller.EssenceService;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import io.github.vacton.abyss.controller.AbyssEntryController;
 
 public class Abyss implements ModInitializer {
 
@@ -40,7 +42,15 @@ public class Abyss implements ModInitializer {
     public void onInitialize() {
         ModFluids.initialize();
         ModBlocks.initialize();
+
         ModItems.initialize();
+        ModNetworking.initialize();
+        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
+                .register(entries -> {
+                    entries.accept(ModItems.ABYSS_LIQUID_BUCKET);
+                    entries.accept(ModItems.OPUS_TENEBRARUM);
+                });
+
         ModEntities.initialize();
         FabricDefaultAttributeRegistry.register(ModEntities.ABYSS_ZOMBIE, AbyssZombie.createAbyssAttributes());
         SpawnPlacements.register(ModEntities.ABYSS_ZOMBIE, SpawnPlacementTypes.ON_GROUND,
@@ -49,9 +59,6 @@ public class Abyss implements ModInitializer {
 
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.BUILDING_BLOCKS)
                 .register(entries -> entries.accept(ModBlocks.ABYSS_BLOCK));
-
-        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-                .register(entries -> entries.accept(ModItems.ABYSS_LIQUID_BUCKET));
 
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS)
                 .register(entries -> entries.accept(ModBlocks.SCHISTOSTEGA));
@@ -82,5 +89,23 @@ public class Abyss implements ModInitializer {
                                 .apply(SetItemCountFunction.setCount(UniformGenerator.between(0.0f, 1.0f)))));
             }
         });
+
+        // Database: open when the world starts, close when it stops.
+        ServerLifecycleEvents.SERVER_STARTED.register(EssenceService::start);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> EssenceService.stop());
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            EssenceService service = EssenceService.get();
+            if (service != null) service.onPlayerJoin(handler.getPlayer());
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            EssenceService service = EssenceService.get();
+            if (service != null) service.onPlayerLeave(handler.getPlayer());
+        });
+
+    // Test-only commands, delete with AbyssCommands later.
+        CommandRegistrationCallback.EVENT.register(AbyssCommands::register);
+
+        AbyssEntryController.register();
     }
 }

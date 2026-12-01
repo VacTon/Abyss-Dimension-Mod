@@ -1,8 +1,8 @@
-package database;
+package io.github.vacton.abyss.database;
 
 import io.github.vacton.abyss.Abyss;
-import model.PlayerProfile;
-import model.PowerRecord;
+import io.github.vacton.abyss.model.PlayerProfile;
+import io.github.vacton.abyss.model.PowerRecord;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,13 +36,14 @@ public class StatsRepository {
     public PlayerProfile loadOrCreateProfile(UUID uuid, String username, long firstLogin) {
         String uuidText = uuid.toString();   // convert once, use everywhere below
         String insertIfMissing = """
-            INSERT OR IGNORE INTO "%s" (%s, %s, %s)
-            VALUES (?, ?, ?)
+            INSERT OR IGNORE INTO "%s" (%s, %s, %s, %s)
+            VALUES (?, ?, ?, ?)
             """.formatted(
                 PlayerProfile.TABLE_NAME,
                 PlayerProfile.UUID_COL,
                 PlayerProfile.USERNAME_COL,
-                PlayerProfile.FIRST_LOGIN_COL
+                PlayerProfile.FIRST_LOGIN_COL,
+                PlayerProfile.LAST_SEEN_COL
         );
 
         String select = """
@@ -64,6 +65,7 @@ public class StatsRepository {
                 insertStatement.setString(1, uuidText);
                 insertStatement.setString(2, username);
                 insertStatement.setLong(3, firstLogin);
+                insertStatement.setLong(4, firstLogin); //lastSeen = firstLogin by default
                 insertStatement.executeUpdate();
             }
 
@@ -158,7 +160,8 @@ public class StatsRepository {
      * Spend essence of a specific player by uuid
      * @param uuid the uuid of the player having this essence
      * @param amount the amount to spend, >= 0
-     * @return true if exactly 1 row changed
+     * @return true if the essence was spent. False if the player has less than amount (or does not exist),
+     * in which case nothing is changed
      */
     public boolean spendEssence(UUID uuid, int amount) {
         if (amount < 0) {
@@ -169,25 +172,27 @@ public class StatsRepository {
         String updateEssence = """
             UPDATE "%s"
             SET %s = %s - ?
-            WHERE %s = ?
+            WHERE %s = ? AND %s >= ?
             """.formatted(
                 PlayerProfile.TABLE_NAME,
                 PlayerProfile.DARKNESS_ESSENCE_COL,
                 PlayerProfile.DARKNESS_ESSENCE_COL,
-                PlayerProfile.UUID_COL
+                PlayerProfile.UUID_COL,
+                PlayerProfile.DARKNESS_ESSENCE_COL
         );
 
         try (PreparedStatement preparedStatement = connection.connection().prepareStatement(updateEssence)) {
             preparedStatement.setInt(1, amount);
             preparedStatement.setString(2, uuidText);
+            preparedStatement.setInt(3, amount);
             int rows = preparedStatement.executeUpdate();
             if (rows == 0) {
-                LOGGER.warn("spendEssence({}, {}): no player with that uuid", uuidText, amount);
+                //Either the player does not exist or does not have enough essence, nothing was changed
+                LOGGER.debug("spendEssence({}, {}): not paid (unknown player or not enough essence)", uuidText, amount);
             }
 
             return rows == 1;
         } catch (SQLException e) {
-            //If the constraint darkness_essence >= 0 is violated, it will be caught here
             throw new DatabaseException("spendEssence(%s, %d) failed".formatted(uuid, amount), e);
         }
     }
@@ -296,7 +301,7 @@ public class StatsRepository {
                 UUID.fromString(resultSet.getString(PlayerProfile.UUID_COL)),
                 resultSet.getString(PlayerProfile.USERNAME_COL),
                 resultSet.getLong(PlayerProfile.FIRST_LOGIN_COL),
-                resultSet.getLong(PlayerProfile.LAST_SEEN_COL),   //This is the normalized one
+                resultSet.getLong(PlayerProfile.LAST_SEEN_COL),
                 resultSet.getInt(PlayerProfile.DARKNESS_ESSENCE_COL)
         );
     }
