@@ -28,6 +28,7 @@ import io.github.vacton.abyss.controller.EssenceService;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import io.github.vacton.abyss.controller.AbyssEntryController;
 
 public class Abyss implements ModInitializer {
 
@@ -90,5 +91,7 @@ public class Abyss implements ModInitializer {
 
     // Test-only commands, delete with AbyssCommands later.
         CommandRegistrationCallback.EVENT.register(AbyssCommands::register);
+
+        AbyssEntryController.register();
     }
 }

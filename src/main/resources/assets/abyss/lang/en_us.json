@@ -22,5 +22,8 @@
   "death.attack.abyss_liquid": "%1$s was swallowed by the Abyss",
   "death.attack.abyss_liquid.player": "%1$s was swallowed by the Abyss while fighting %2$s",
 
-  "message.abyss.book.database_error": "The book stays shut. Something is wrong with the database."
+  "message.abyss.book.database_error": "The book stays shut. Something is wrong with the database.",
+  "message.abyss.book.overworld": "The book does not open",
+  "message.abyss.book.portal": "The book is wiggling",
+  "message.abyss.book.nether": "The book is shaking violently"
 }

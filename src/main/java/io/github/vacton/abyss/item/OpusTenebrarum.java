@@ -1,7 +1,9 @@
 package io.github.vacton.abyss.item;
 
+import io.github.vacton.abyss.controller.AbyssEntryController;
 import io.github.vacton.abyss.controller.EssenceService;
 import io.github.vacton.abyss.network.OpenBookPayload;
+import io.github.vacton.abyss.registry.ModDimensions;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,8 +16,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The Opus Tenebrarum. Right-click loads the player's book state from the database (off the server
- * thread), then sends it to the client, which opens the screen (see AbyssClient).
+ * The Opus Tenebrarum.
+ *
+ *  - Inside the Abyss: right-click loads the player's book state from the database (off the server
+ *    thread), then sends it to the client, which opens the screen (see AbyssClient).
+ *  - Anywhere else: the book does not open. AbyssEntryController decides what the player sees instead.
  */
 public class OpusTenebrarum extends Item {
     private static final Logger LOGGER = LoggerFactory.getLogger("abyss");
@@ -26,23 +31,31 @@ public class OpusTenebrarum extends Item {
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        if (player instanceof ServerPlayer serverPlayer) {
-            EssenceService service = EssenceService.get();
-            if (service == null) {
-                serverPlayer.displayClientMessage(Component.translatable("message.abyss.book.database_error"), false);
-                return InteractionResult.SUCCESS;
-            }
-
-            service.loadBookState(serverPlayer.getUUID(), serverPlayer.getName().getString())
-                    .whenCompleteAsync((state, error) -> {
-                        if (error != null) {
-                            LOGGER.error("Could not load book state for {}", serverPlayer.getName().getString(), error);
-                            serverPlayer.displayClientMessage(Component.translatable("message.abyss.book.database_error"), false);
-                            return;
-                        }
-                        ServerPlayNetworking.send(serverPlayer, new OpenBookPayload(state));
-                    }, service.serverExecutor());
+        if (!(player instanceof ServerPlayer serverPlayer)) {
+            return InteractionResult.SUCCESS;
         }
+
+        if (serverPlayer.level().dimension() != ModDimensions.THE_ABYSS) {
+            AbyssEntryController.onBookUsedOutsideAbyss(serverPlayer);
+            return InteractionResult.SUCCESS;
+        }
+
+        EssenceService service = EssenceService.get();
+        if (service == null) {
+            serverPlayer.displayClientMessage(Component.translatable("message.abyss.book.database_error"), false);
+            return InteractionResult.SUCCESS;
+        }
+
+        service.loadBookState(serverPlayer.getUUID(), serverPlayer.getName().getString())
+                .whenCompleteAsync((state, error) -> {
+                    if (error != null) {
+                        LOGGER.error("Could not load book state for {}", serverPlayer.getName().getString(), error);
+                        serverPlayer.displayClientMessage(Component.translatable("message.abyss.book.database_error"), false);
+                        return;
+                    }
+                    ServerPlayNetworking.send(serverPlayer, new OpenBookPayload(state));
+                }, service.serverExecutor());
+
         return InteractionResult.SUCCESS;
     }
 }
