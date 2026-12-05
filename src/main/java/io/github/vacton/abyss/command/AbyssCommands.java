@@ -1,11 +1,14 @@
 package io.github.vacton.abyss.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import io.github.vacton.abyss.controller.EssenceService;
+import io.github.vacton.abyss.controller.PowerService;
 import io.github.vacton.abyss.registry.ModItems;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -13,12 +16,15 @@ import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
+
 /**
  * TEST-ONLY commands for trying the Controller + database without any GUI.
  * Delete this file (and its registration in Abyss.java) once the book's deposit menu works.
  *
  *   /abyss essence   shows your essence in the database
  *   /abyss deposit   moves all Darkness Essence you carry into the database
+ *   /abyss power <haste|explosion|summon>   uses a power (costs essence, only works in the Abyss)
  */
 public final class AbyssCommands {
     private static final Logger LOGGER = LoggerFactory.getLogger("abyss");
@@ -36,7 +42,16 @@ public final class AbyssCommands {
                 .then(Commands.literal("deposit").executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     return depositCarried(player);
-                })));
+                }))
+                .then(Commands.literal("power")
+                        .then(Commands.argument("name", StringArgumentType.word())
+                                .suggests((context, builder) ->
+                                        SharedSuggestionProvider.suggest(List.of("haste", "explosion", "summon"), builder))
+                                .executes(context -> {
+                                    ServerPlayer player = context.getSource().getPlayerOrException();
+                                    PowerService.useByName(player, StringArgumentType.getString(context, "name"));
+                                    return 1;
+                                }))));
     }
 
     private static int showEssence(ServerPlayer player) {

@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -48,6 +49,8 @@ public final class AbyssEntryController {
 
     /** player -> game time until which a second right-click counts as "the second click". */
     private static final Map<UUID, Long> shakingUntil = new HashMap<>();
+    /** The server the timers above belong to. */
+    private static MinecraftServer timersServer;
 
     private AbyssEntryController() {}
 
@@ -85,6 +88,7 @@ public final class AbyssEntryController {
     }
 
     private static void onBookUsedInNether(ServerPlayer player, ServerLevel level) {
+        forgetOldTimers(level.getServer());
         long now = level.getGameTime();
         Long until = shakingUntil.get(player.getUUID());
 
@@ -94,6 +98,18 @@ public final class AbyssEntryController {
         } else {
             shakingUntil.put(player.getUUID(), now + SHAKE_WINDOW_TICKS);
             say(player, "message.abyss.book.nether");
+        }
+    }
+
+    /**
+     * Timers hold game time, and every world has its own game time (a new world starts at 0).
+     * So when the server is not the same one as before, all old timers are thrown away.
+     * This works even if the "server stopped" event was never seen.
+     */
+    private static void forgetOldTimers(MinecraftServer server) {
+        if (server != timersServer) {
+            shakingUntil.clear();
+            timersServer = server;
         }
     }
 
