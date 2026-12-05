@@ -6,7 +6,9 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 public class AbyssBookScreen extends Screen {
@@ -15,14 +17,21 @@ public class AbyssBookScreen extends Screen {
     private static final int PLACEHOLDER_COLOR = 0xFFAAAAAA;
     private static final int TAB_SELECTED_COLOR = 0xFFFFCC66;
     private static final int HELPER_TEXT_COLOR = 0xFFFFCC66;
-    private static final int PAGE_GROUP_HEIGHT = 120;
+    private static final int ERROR_COLOR = 0xFFFF5555;
+    private static final int PAGE_GROUP_HEIGHT = 210;
     private static final int TAB_TOP_OFFSET = 20;
     private static final int CONTENT_TOP_OFFSET = 60;
+    private static final int SLOT_SIZE = 18;
+    private static final int SLOT_GAP = 2;
+    private static final int POWER_BUTTON_WIDTH = 230;
+    private static final int POWER_BUTTON_HEIGHT = 20;
+    private static final int POWER_BUTTON_GAP = 8;
 
     private final Map<BookPage, Button> pageTabs = new EnumMap<>(BookPage.class);
+    private final List<Button> powerButtons = new ArrayList<>();
     private BookPage selectedPage = BookPage.STATS;
-    private Button depositButton;
     private Component statusMessage;
+    private int statusColor = PLACEHOLDER_COLOR;
     private final BookState state;
 
     public AbyssBookScreen(BookState state) {
@@ -34,6 +43,7 @@ public class AbyssBookScreen extends Screen {
     @Override
     protected void init() {
         pageTabs.clear();
+        powerButtons.clear();
         int tabWidth = Math.clamp((this.width - 28) / BookPage.values().length, 1, 90);
         int tabGap = 4;
         int tabsWidth = tabWidth * BookPage.values().length + tabGap * (BookPage.values().length - 1);
@@ -51,23 +61,50 @@ public class AbyssBookScreen extends Screen {
             this.addRenderableWidget(tab);
         }
 
-        depositButton = Button.builder(
-                        Component.translatable("screen.abyss.book.deposit.button"),
-                        button -> statusMessage = Component.translatable("screen.abyss.book.deposit.placeholder"))
-                .bounds(this.width / 2 - 60, groupTop + CONTENT_TOP_OFFSET + 18, 120, 20)
-                .build();
-        depositButton.visible = selectedPage == BookPage.STATS;
-        this.addRenderableWidget(depositButton);
+        int powerButtonWidth = Math.clamp(this.width - 24, 1, POWER_BUTTON_WIDTH);
+        int powerButtonX = (this.width - powerButtonWidth) / 2;
+        int powerButtonY = groupTop + CONTENT_TOP_OFFSET - 8;
+        for (int i = 0; i < state.powers().size(); i++) {
+            BookState.PowerEntry power = state.powers().get(i);
+            addPowerButton(powerButtonX,
+                    powerButtonY + i * (POWER_BUTTON_HEIGHT + POWER_BUTTON_GAP),
+                    power, powerButtonWidth);
+        }
 
         statusMessage = Component.translatable("screen.abyss.book.status.preview");
+        updatePageWidgets();
         updateTabLabels();
+    }
+
+    private void addPowerButton(int x, int y, BookState.PowerEntry power, int width) {
+        Component label = Component.translatable(
+                "screen.abyss.book.power.button",
+                power.name(),
+                power.cost(),
+                power.cooldownSeconds());
+        Button button = Button.builder(label, clicked ->
+                        showPowerMessage(Component.translatable("screen.abyss.book.power.preview")))
+                .bounds(x, y, width, POWER_BUTTON_HEIGHT)
+                .build();
+        powerButtons.add(button);
+        this.addRenderableWidget(button);
+    }
+
+    private void showPowerMessage(Component message) {
+        statusMessage = message;
+        statusColor = ERROR_COLOR;
     }
 
     private void selectPage(BookPage page) {
         selectedPage = page;
-        depositButton.visible = selectedPage == BookPage.STATS;
         statusMessage = Component.translatable("screen.abyss.book.status.preview");
+        statusColor = PLACEHOLDER_COLOR;
+        updatePageWidgets();
         updateTabLabels();
+    }
+
+    private void updatePageWidgets() {
+        powerButtons.forEach(button -> button.visible = selectedPage == BookPage.POWERS);
     }
 
     private void updateTabLabels() {
@@ -90,36 +127,59 @@ public class AbyssBookScreen extends Screen {
         guiGraphics.drawCenteredString(this.font, selectedPage.getLabel(),
                 this.width / 2, getPageGroupTop(), TAB_SELECTED_COLOR);
 
-        switch (selectedPage) {
-            case STATS -> renderStats(guiGraphics);
-            case POWERS -> renderPowers(guiGraphics);
+        if (selectedPage == BookPage.STATS) {
+            renderStats(guiGraphics);
         }
 
         guiGraphics.drawCenteredString(this.font, statusMessage,
-                this.width / 2, this.height - 16, PLACEHOLDER_COLOR);
+                this.width / 2, this.height - 16, statusColor);
     }
 
     private void renderStats(GuiGraphics guiGraphics) {
+        int groupTop = getPageGroupTop();
         guiGraphics.drawCenteredString(this.font,
                 Component.translatable("screen.abyss.book.stats.essence", state.essence()),
-                this.width / 2, getPageGroupTop() + CONTENT_TOP_OFFSET, PLACEHOLDER_COLOR);
-        guiGraphics.drawCenteredString(this.font, Component.translatable("screen.abyss.book.deposit.description"),
-                this.width / 2, getPageGroupTop() + CONTENT_TOP_OFFSET + 44, HELPER_TEXT_COLOR);
-    }
+                this.width / 2, groupTop + 43, PLACEHOLDER_COLOR);
+        guiGraphics.drawCenteredString(this.font,
+                Component.translatable("screen.abyss.book.deposit.heading"),
+                this.width / 2, groupTop + 60, HELPER_TEXT_COLOR);
 
-    private void renderPowers(GuiGraphics guiGraphics) {
-        int y = getPageGroupTop() + CONTENT_TOP_OFFSET;
-        for (BookState.PowerEntry power : state.powers()) {
-            guiGraphics.drawCenteredString(this.font,
-                    Component.translatable("screen.abyss.book.powers.entry",
-                            power.name(), power.cost(), power.cooldownSeconds()),
-                    this.width / 2, y, PLACEHOLDER_COLOR);
-            y += 16;
+        int depositSlotY = groupTop + 76;
+        int depositSlotsWidth = 5 * SLOT_SIZE + 4 * SLOT_GAP;
+        int depositSlotX = (this.width - depositSlotsWidth) / 2;
+        for (int slot = 0; slot < 5; slot++) {
+            drawSlot(guiGraphics, depositSlotX + slot * (SLOT_SIZE + SLOT_GAP), depositSlotY);
+        }
+
+        guiGraphics.drawCenteredString(this.font,
+                Component.translatable("screen.abyss.book.deposit.visual_only"),
+                this.width / 2, groupTop + 97, PLACEHOLDER_COLOR);
+        guiGraphics.drawCenteredString(this.font,
+                Component.translatable("screen.abyss.book.inventory.heading"),
+                this.width / 2, groupTop + 113, TITLE_COLOR);
+
+        int inventoryWidth = 9 * SLOT_SIZE + 8 * SLOT_GAP;
+        int inventoryX = (this.width - inventoryWidth) / 2;
+        int inventoryY = groupTop + 127;
+        for (int row = 0; row < 3; row++) {
+            for (int column = 0; column < 9; column++) {
+                drawSlot(guiGraphics,
+                        inventoryX + column * (SLOT_SIZE + SLOT_GAP),
+                        inventoryY + row * (SLOT_SIZE + SLOT_GAP));
+            }
+        }
+
+        int hotbarY = inventoryY + 3 * (SLOT_SIZE + SLOT_GAP) + 2;
+        for (int column = 0; column < 9; column++) {
+            drawSlot(guiGraphics, inventoryX + column * (SLOT_SIZE + SLOT_GAP), hotbarY);
         }
     }
 
-    private void drawPlaceholderLine(GuiGraphics guiGraphics, String translationKey, int y) {
-        guiGraphics.drawCenteredString(this.font, Component.translatable(translationKey),
-                this.width / 2, y, PLACEHOLDER_COLOR);
+    private void drawSlot(GuiGraphics guiGraphics, int x, int y) {
+        guiGraphics.fill(x, y, x + SLOT_SIZE, y + SLOT_SIZE, 0xFF8B8B8B);
+        guiGraphics.fill(x, y, x + SLOT_SIZE - 1, y + 1, 0xFFC6C6C6);
+        guiGraphics.fill(x, y, x + 1, y + SLOT_SIZE - 1, 0xFFC6C6C6);
+        guiGraphics.fill(x + 1, y + 1, x + SLOT_SIZE, y + SLOT_SIZE, 0xFF373737);
+        guiGraphics.fill(x + 2, y + 2, x + SLOT_SIZE - 2, y + SLOT_SIZE - 2, 0xFF202020);
     }
 }
