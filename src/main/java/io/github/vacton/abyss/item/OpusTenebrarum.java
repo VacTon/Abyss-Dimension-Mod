@@ -2,6 +2,7 @@ package io.github.vacton.abyss.item;
 
 import io.github.vacton.abyss.controller.AbyssEntryController;
 import io.github.vacton.abyss.controller.EssenceService;
+import io.github.vacton.abyss.controller.PowerService;
 import io.github.vacton.abyss.network.OpenBookPayload;
 import io.github.vacton.abyss.registry.ModDimensions;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -53,7 +54,9 @@ public class OpusTenebrarum extends Item {
                         serverPlayer.displayClientMessage(Component.translatable("message.abyss.book.database_error"), false);
                         return;
                     }
-                    ServerPlayNetworking.send(serverPlayer, new OpenBookPayload(state));
+                    // The database knows cost and cooldown; the seconds LEFT live in memory, so add them here.
+                    ServerPlayNetworking.send(serverPlayer,
+                            new OpenBookPayload(PowerService.withCooldowns(state, serverPlayer)));
                 }, service.serverExecutor());
 
         return InteractionResult.SUCCESS;

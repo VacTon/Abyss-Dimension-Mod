@@ -26,5 +26,11 @@
   "message.abyss.book.database_error": "The book stays shut. Something is wrong with the database.",
   "message.abyss.book.overworld": "The book does not open",
   "message.abyss.book.portal": "The book is wiggling",
-  "message.abyss.book.nether": "The book is shaking violently"
+  "message.abyss.book.nether": "The book is shaking violently",
+
+  "message.abyss.power.not_in_abyss": "The power only answers inside the Abyss",
+  "message.abyss.power.cooldown": "%1$s is recharging: %2$d s left",
+  "message.abyss.power.not_enough": "Not enough essence for %1$s (costs %2$d)",
+  "message.abyss.power.used": "%1$s activated",
+  "message.abyss.power.error": "The power fails. Something is wrong with the database."
 }

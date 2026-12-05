@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -45,6 +46,9 @@ public final class EssenceService {
     private DatabaseConnection connection;
     private StatsRepository repository;
 
+    /** All powers (name, cost, cooldown in seconds), read once at start. Read-only afterwards. */
+    private volatile List<PowerRecord> powers = List.of();
+
     private EssenceService(MinecraftServer server, AsyncRunner runner) {
         this.server = server;
         this.runner = runner;
@@ -70,6 +74,7 @@ public final class EssenceService {
                 service.connection = new DatabaseConnection(dbFile);
                 service.connection.initSchema();
                 service.repository = new StatsRepository(service.connection);
+                service.powers = List.copyOf(service.repository.getAllPowers());
             }).join();
             instance = service;
             LOGGER.info("Abyss database ready at {}", dbFile);
@@ -144,6 +149,19 @@ public final class EssenceService {
         });
     }
 
+    /** All powers from the database. Loaded once when the world started, so this never touches the disk. */
+    public List<PowerRecord> powers() {
+        return powers;
+    }
+
+    public Optional<PowerRecord> findPower(int powerId) {
+        return powers.stream().filter(power -> power.powerId() == powerId).findFirst();
+    }
+
+    public Optional<PowerRecord> findPowerByName(String name) {
+        return powers.stream().filter(power -> power.powerName().equalsIgnoreCase(name)).findFirst();
+    }
+
     /**
      * Add essence to the player's balance. The CALLER must already have taken the items from the player,
      * and must give them back if the returned future fails.
@@ -156,6 +174,19 @@ public final class EssenceService {
             return CompletableFuture.failedFuture(new IllegalArgumentException("deposit amount must be > 0: " + amount));
         }
         return runner.submit(() -> repository.addEssence(uuid, amount));
+    }
+
+    /**
+     * Take essence from the player's balance, only if they have enough.
+     *
+     * @param amount how many essence to take, must be greater than 0
+     * @return true if it was paid. False if the player has less than amount, in which case nothing changed.
+     */
+    public CompletableFuture<Boolean> spend(UUID uuid, int amount) {
+        if (amount <= 0) {
+            return CompletableFuture.failedFuture(new IllegalArgumentException("spend amount must be > 0: " + amount));
+        }
+        return runner.submit(() -> repository.spendEssence(uuid, amount));
     }
 
     // TODO: confirm with Huy whether first_login / last_seen are seconds or milliseconds. Seconds for now.
