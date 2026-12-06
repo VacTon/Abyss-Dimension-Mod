@@ -7,7 +7,9 @@ public enum PowerResult {
     COOLDOWN("message.abyss.power.cooldown", false),
     NOT_ENOUGH("message.abyss.power.not_enough", false),
     NOT_IN_ABYSS("message.abyss.power.not_in_abyss", false),
-    ERROR("message.abyss.power.error", false);
+    ERROR("message.abyss.power.error", false),
+    DEPOSITED("message.abyss.deposit.done", true),
+    DEPOSIT_FAILED("message.abyss.deposit.error", false);
 
     private final String translationKey;
     private final boolean success;

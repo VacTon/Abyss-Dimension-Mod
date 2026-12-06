@@ -2,12 +2,13 @@ package io.github.vacton.abyss.client;
 
 import io.github.vacton.abyss.Abyss;
 import io.github.vacton.abyss.client.view.GogglesOverlay;
-import io.github.vacton.abyss.network.BookState;
-import io.github.vacton.abyss.network.OpenBookPayload;
+import io.github.vacton.abyss.network.PowerResult;
 import io.github.vacton.abyss.network.UpdateBookPayload;
 import io.github.vacton.abyss.registry.ModBlocks;
 import io.github.vacton.abyss.registry.ModEntities;
 import io.github.vacton.abyss.registry.ModFluids;
+import io.github.vacton.abyss.registry.ModMenus;
+import net.minecraft.client.gui.screens.MenuScreens;
 import io.github.vacton.abyss.client.view.AbyssBookScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -29,20 +30,23 @@ public class AbyssClient implements ClientModInitializer {
     // Implements the client initialization method declared by ClientModInitializer.
     @Override
     public void onInitializeClient() {
-        ClientPlayNetworking.registerGlobalReceiver(OpenBookPayload.TYPE,
-                (payload, context) -> context.client().setScreen(new AbyssBookScreen(payload.state())));
+        // The book is a real menu now (the server opens it). This screen class draws it.
+        MenuScreens.register(ModMenus.ABYSS_BOOK, AbyssBookScreen::new);
 
         // New numbers for a book that is already open (after a power was used).
         ClientPlayNetworking.registerGlobalReceiver(UpdateBookPayload.TYPE, (payload, context) -> {
             if (context.client().screen instanceof AbyssBookScreen book) {
                 book.applyUpdate(payload.state(), payload.result(), payload.powerName(), payload.number());
+            } else if (payload.result() == PowerResult.NONE) {
+                // The "book opened" state arrived before the screen was created. Keep it for the screen.
+                AbyssBookScreen.setPendingState(payload.state());
             }
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (openBookScreenNextTick) {
                 openBookScreenNextTick = false;
-                client.setScreen(new AbyssBookScreen(BookState.preview(), true));
+                client.setScreen(AbyssBookScreen.preview(client.player.getInventory()));
             }
         });
 

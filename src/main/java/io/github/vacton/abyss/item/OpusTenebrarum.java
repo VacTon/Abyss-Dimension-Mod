@@ -3,11 +3,14 @@ package io.github.vacton.abyss.item;
 import io.github.vacton.abyss.controller.AbyssEntryController;
 import io.github.vacton.abyss.controller.EssenceService;
 import io.github.vacton.abyss.controller.PowerService;
-import io.github.vacton.abyss.network.OpenBookPayload;
+import io.github.vacton.abyss.menu.AbyssBookMenu;
+import io.github.vacton.abyss.network.PowerResult;
+import io.github.vacton.abyss.network.UpdateBookPayload;
 import io.github.vacton.abyss.registry.ModDimensions;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -54,9 +57,13 @@ public class OpusTenebrarum extends Item {
                         serverPlayer.displayClientMessage(Component.translatable("message.abyss.book.database_error"), false);
                         return;
                     }
+                    // Open the real menu (the slots), then send the numbers for the screen to show.
                     // The database knows cost and cooldown; the seconds LEFT live in memory, so add them here.
-                    ServerPlayNetworking.send(serverPlayer,
-                            new OpenBookPayload(PowerService.withCooldowns(state, serverPlayer)));
+                    serverPlayer.openMenu(new SimpleMenuProvider(
+                            (containerId, inventory, menuPlayer) -> new AbyssBookMenu(containerId, inventory),
+                            Component.translatable("screen.abyss.book.title")));
+                    ServerPlayNetworking.send(serverPlayer, new UpdateBookPayload(
+                            PowerService.withCooldowns(state, serverPlayer), PowerResult.NONE.ordinal(), "", 0));
                 }, service.serverExecutor());
 
         return InteractionResult.SUCCESS;
