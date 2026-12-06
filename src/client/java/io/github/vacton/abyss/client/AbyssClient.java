@@ -4,6 +4,7 @@ import io.github.vacton.abyss.Abyss;
 import io.github.vacton.abyss.client.view.GogglesOverlay;
 import io.github.vacton.abyss.network.BookState;
 import io.github.vacton.abyss.network.OpenBookPayload;
+import io.github.vacton.abyss.network.UpdateBookPayload;
 import io.github.vacton.abyss.registry.ModBlocks;
 import io.github.vacton.abyss.registry.ModEntities;
 import io.github.vacton.abyss.registry.ModFluids;
@@ -31,10 +32,17 @@ public class AbyssClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(OpenBookPayload.TYPE,
                 (payload, context) -> context.client().setScreen(new AbyssBookScreen(payload.state())));
 
+        // New numbers for a book that is already open (after a power was used).
+        ClientPlayNetworking.registerGlobalReceiver(UpdateBookPayload.TYPE, (payload, context) -> {
+            if (context.client().screen instanceof AbyssBookScreen book) {
+                book.applyUpdate(payload.state(), payload.result(), payload.powerName(), payload.number());
+            }
+        });
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (openBookScreenNextTick) {
                 openBookScreenNextTick = false;
-                client.setScreen(new AbyssBookScreen(BookState.preview()));
+                client.setScreen(new AbyssBookScreen(BookState.preview(), true));
             }
         });
 
