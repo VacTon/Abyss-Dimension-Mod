@@ -32,6 +32,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import io.github.vacton.abyss.controller.AbyssEntryController;
+import io.github.vacton.abyss.registry.ModMenus;
 
 public class Abyss implements ModInitializer {
 
@@ -44,6 +45,7 @@ public class Abyss implements ModInitializer {
         ModBlocks.initialize();
 
         ModItems.initialize();
+        ModMenus.initialize();
         ModNetworking.initialize();
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
                 .register(entries -> {

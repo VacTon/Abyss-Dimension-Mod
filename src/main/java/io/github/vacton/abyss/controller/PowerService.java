@@ -209,7 +209,7 @@ public final class PowerService {
     }
 
     /** Reloads the essence from the database (off the server thread), then sends it to the client. */
-    private static void sendBookUpdate(ServerPlayer player, PowerResult result, String powerName, int number) {
+    public static void sendBookUpdate(ServerPlayer player, PowerResult result, String powerName, int number) {
         EssenceService essence = EssenceService.get();
         if (essence == null) {
             return;

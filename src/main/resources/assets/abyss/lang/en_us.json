@@ -33,5 +33,14 @@
   "message.abyss.power.cooldown": "%1$s is recharging: %2$d s left",
   "message.abyss.power.not_enough": "Not enough essence for %1$s (costs %2$d)",
   "message.abyss.power.used": "%1$s activated",
-  "message.abyss.power.error": "The power fails. Something is wrong with the database."
+  "message.abyss.power.error": "The power fails. Something is wrong with the database.",
+
+  "message.abyss.deposit.done": "Deposited",
+  "message.abyss.deposit.error": "The deposit failed. Your essence was returned.",
+
+  "screen.abyss.book.deposit.heading": "Deposit Essence",
+  "screen.abyss.book.deposit.hint": "Drop essence in a slot",
+  "screen.abyss.book.deposit.visual_only": "Preview: slots are off",
+  "screen.abyss.book.power.info": "%1$s essence, %2$ss",
+  "screen.abyss.book.power.info_recharging": "Recharging: %1$ss left"
 }
