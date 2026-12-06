@@ -1,6 +1,9 @@
 package io.github.vacton.abyss.client.view;
 
 import io.github.vacton.abyss.network.BookState;
+import io.github.vacton.abyss.network.PowerResult;
+import io.github.vacton.abyss.network.UsePowerPayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -18,6 +21,7 @@ public class AbyssBookScreen extends Screen {
     private static final int TAB_SELECTED_COLOR = 0xFFFFCC66;
     private static final int HELPER_TEXT_COLOR = 0xFFFFCC66;
     private static final int ERROR_COLOR = 0xFFFF5555;
+    private static final int SUCCESS_COLOR = 0xFF55FF55;
     private static final int PAGE_GROUP_HEIGHT = 210;
     private static final int TAB_TOP_OFFSET = 20;
     private static final int CONTENT_TOP_OFFSET = 60;
@@ -32,11 +36,33 @@ public class AbyssBookScreen extends Screen {
     private BookPage selectedPage = BookPage.STATS;
     private Component statusMessage;
     private int statusColor = PLACEHOLDER_COLOR;
-    private final BookState state;
+    private BookState state;
+    /** true = opened by /abyssui: buttons do nothing on the server. false = real, connected book. */
+    private final boolean preview;
 
+    /** The real book, opened by the server. */
     public AbyssBookScreen(BookState state) {
+        this(state, false);
+    }
+
+    public AbyssBookScreen(BookState state, boolean preview) {
         super(Component.translatable("screen.abyss.book.title"));
         this.state = state;
+        this.preview = preview;
+    }
+
+    /** Called when the server sends fresh numbers while the book is open. */
+    public void applyUpdate(BookState newState, PowerResult result, String powerName, int number) {
+        this.state = newState;
+        if (result != PowerResult.NONE) {
+            statusMessage = Component.translatable(result.translationKey(), powerName, number);
+            statusColor = result.isSuccess() ? SUCCESS_COLOR : ERROR_COLOR;
+        }
+        this.rebuildWidgets(); // calls init() again, which rebuilds the power buttons from the new state
+    }
+
+    private Component defaultStatus() {
+        return preview ? Component.translatable("screen.abyss.book.status.preview") : Component.empty();
     }
 
     // Overrides Screen.init to create this screen's tabs and placeholder button.
@@ -71,7 +97,9 @@ public class AbyssBookScreen extends Screen {
                     power, powerButtonWidth);
         }
 
-        statusMessage = Component.translatable("screen.abyss.book.status.preview");
+        if (statusMessage == null) {
+            statusMessage = defaultStatus();
+        }
         updatePageWidgets();
         updateTabLabels();
     }
@@ -82,12 +110,21 @@ public class AbyssBookScreen extends Screen {
                 power.name(),
                 power.cost(),
                 power.cooldownSeconds());
-        Button button = Button.builder(label, clicked ->
-                        showPowerMessage(Component.translatable("screen.abyss.book.power.preview")))
+        Button button = Button.builder(label, clicked -> usePower(power))
                 .bounds(x, y, width, POWER_BUTTON_HEIGHT)
                 .build();
         powerButtons.add(button);
         this.addRenderableWidget(button);
+    }
+
+    private void usePower(BookState.PowerEntry power) {
+        if (preview) {
+            showPowerMessage(Component.translatable("screen.abyss.book.power.preview"));
+            return;
+        }
+        // Only ask. The server checks the dimension, the cooldown and the essence, and answers
+        // with an UpdateBookPayload that applyUpdate() shows.
+        ClientPlayNetworking.send(new UsePowerPayload(power.powerId()));
     }
 
     private void showPowerMessage(Component message) {
@@ -97,7 +134,7 @@ public class AbyssBookScreen extends Screen {
 
     private void selectPage(BookPage page) {
         selectedPage = page;
-        statusMessage = Component.translatable("screen.abyss.book.status.preview");
+        statusMessage = defaultStatus();
         statusColor = PLACEHOLDER_COLOR;
         updatePageWidgets();
         updateTabLabels();

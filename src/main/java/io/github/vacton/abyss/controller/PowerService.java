@@ -2,12 +2,15 @@ package io.github.vacton.abyss.controller;
 
 import io.github.vacton.abyss.model.PowerRecord;
 import io.github.vacton.abyss.network.BookState;
+import io.github.vacton.abyss.network.PowerResult;
+import io.github.vacton.abyss.network.UpdateBookPayload;
 import io.github.vacton.abyss.power.ExplosionPower;
 import io.github.vacton.abyss.power.HastePower;
 import io.github.vacton.abyss.power.Power;
 import io.github.vacton.abyss.power.SummonPower;
 import io.github.vacton.abyss.registry.ModDimensions;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -57,7 +60,7 @@ public final class PowerService {
     public static void useByName(ServerPlayer player, String name) {
         EssenceService essence = EssenceService.get();
         if (essence == null) {
-            say(player, "message.abyss.power.error");
+            report(player, PowerResult.ERROR, name, 0);
             return;
         }
 
@@ -73,11 +76,11 @@ public final class PowerService {
     public static void use(ServerPlayer player, int powerId) {
         EssenceService essence = EssenceService.get();
         if (essence == null) {
-            say(player, "message.abyss.power.error");
+            report(player, PowerResult.ERROR, "", 0);
             return;
         }
         if (!isInAbyss(player)) {
-            say(player, "message.abyss.power.not_in_abyss");
+            report(player, PowerResult.NOT_IN_ABYSS, "", 0);
             return;
         }
 
@@ -93,9 +96,8 @@ public final class PowerService {
         long now = player.level().getGameTime();
         long ready = readyAtOf(uuid, powerId);
         if (ready > now) {
-            long secondsLeft = (ready - now + 19) / 20;
-            player.displayClientMessage(
-                    Component.translatable("message.abyss.power.cooldown", record.powerName(), secondsLeft), false);
+            int secondsLeft = (int) ((ready - now + 19) / 20);
+            report(player, PowerResult.COOLDOWN, record.powerName(), secondsLeft);
             return;
         }
 
@@ -109,13 +111,12 @@ public final class PowerService {
             if (error != null) {
                 LOGGER.error("Payment for {} by {} failed", record.powerName(), player.getName().getString(), error);
                 release(uuid, powerId);
-                say(player, "message.abyss.power.error");
+                report(player, PowerResult.ERROR, record.powerName(), 0);
                 return;
             }
             if (!paid) {
                 release(uuid, powerId);
-                player.displayClientMessage(
-                        Component.translatable("message.abyss.power.not_enough", record.powerName(), cost), false);
+                report(player, PowerResult.NOT_ENOUGH, record.powerName(), cost);
                 return;
             }
 
@@ -127,7 +128,7 @@ public final class PowerService {
             }
 
             power.activate(player, (ServerLevel) player.level());
-            player.displayClientMessage(Component.translatable("message.abyss.power.used", record.powerName()), false);
+            report(player, PowerResult.USED, record.powerName(), 0);
         }, essence.serverExecutor());
     }
 
@@ -198,7 +199,32 @@ public final class PowerService {
         }
     }
 
-    private static void say(ServerPlayer player, String translationKey) {
-        player.displayClientMessage(Component.translatable(translationKey), false);
+    /**
+     * Tell the player what happened: a chat line (for the command and for players without the
+     * screen open) and, if the book screen is open, a refreshed BookState with the outcome.
+     */
+    private static void report(ServerPlayer player, PowerResult result, String powerName, int number) {
+        player.displayClientMessage(Component.translatable(result.translationKey(), powerName, number), false);
+        sendBookUpdate(player, result, powerName, number);
+    }
+
+    /** Reloads the essence from the database (off the server thread), then sends it to the client. */
+    private static void sendBookUpdate(ServerPlayer player, PowerResult result, String powerName, int number) {
+        EssenceService essence = EssenceService.get();
+        if (essence == null) {
+            return;
+        }
+        essence.loadBookState(player.getUUID(), player.getName().getString())
+                .whenCompleteAsync((state, error) -> {
+                    if (error != null) {
+                        LOGGER.error("Could not refresh the book for {}", player.getName().getString(), error);
+                        return;
+                    }
+                    if (player.isRemoved()) {
+                        return;
+                    }
+                    ServerPlayNetworking.send(player, new UpdateBookPayload(
+                            withCooldowns(state, player), result.ordinal(), powerName, number));
+                }, essence.serverExecutor());
     }
 }
