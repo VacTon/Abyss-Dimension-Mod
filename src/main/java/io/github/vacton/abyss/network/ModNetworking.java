@@ -8,7 +8,6 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 public class ModNetworking {
 
     public static void initialize() {
-        PayloadTypeRegistry.playS2C().register(OpenBookPayload.TYPE, OpenBookPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(UpdateBookPayload.TYPE, UpdateBookPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(UsePowerPayload.TYPE, UsePowerPayload.CODEC);
 

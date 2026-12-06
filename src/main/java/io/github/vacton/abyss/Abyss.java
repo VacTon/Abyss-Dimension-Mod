@@ -26,9 +26,7 @@ import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import io.github.vacton.abyss.command.AbyssCommands;
 import io.github.vacton.abyss.controller.EssenceService;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import io.github.vacton.abyss.controller.AbyssEntryController;
@@ -104,9 +102,6 @@ public class Abyss implements ModInitializer {
             EssenceService service = EssenceService.get();
             if (service != null) service.onPlayerLeave(handler.getPlayer());
         });
-
-    // Test-only commands, delete with AbyssCommands later.
-        CommandRegistrationCallback.EVENT.register(AbyssCommands::register);
 
         AbyssEntryController.register();
     }
