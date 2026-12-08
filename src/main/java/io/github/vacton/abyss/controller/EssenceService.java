@@ -188,8 +188,7 @@ public final class EssenceService {
         }
         return runner.submit(() -> repository.spendEssence(uuid, amount));
     }
-
-    // TODO: confirm with Huy whether first_login / last_seen are seconds or milliseconds. Seconds for now.
+    
     private static long nowSeconds() {
         return Instant.now().getEpochSecond();
     }
